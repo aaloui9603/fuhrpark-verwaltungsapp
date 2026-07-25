@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { supabase } from '../services/supabase'
 
 export const useBookingStore = defineStore('booking', () => {
@@ -17,6 +17,20 @@ export const useBookingStore = defineStore('booking', () => {
 
     bookings.value = data
   }
+
+  const activeBookingsThisWeek = computed(() => {
+    const today = new Date()
+    today.setHours(0, 0, 0, 0)
+    const weekEnd = new Date(today)
+    weekEnd.setDate(weekEnd.getDate() + 6)
+    weekEnd.setHours(23, 59, 59, 999)
+
+    return bookings.value.filter(booking => {
+      const bookingStart = new Date(booking.start)
+      const bookingEnd = new Date(booking.end_date)
+      return bookingStart <= weekEnd && bookingEnd >= today
+    }).length
+  })
 
   async function hasBookingConflict(vehicleId, start, end) {
     const { data: existingBookings, error } = await supabase
@@ -68,5 +82,19 @@ export const useBookingStore = defineStore('booking', () => {
     return booking?.status === 'confirmed'
   }
 
-  return { bookings, fetchBookings, hasBookingConflict, createBooking, isBookingConfirmed }
+  async function deleteBooking(id) {
+    const { error } = await supabase
+      .from('bookings')
+      .delete()
+      .eq('id', id)
+
+    if (error) {
+      return { success: false, message: error.message }
+    }
+
+    await fetchBookings()
+    return { success: true }
+  }
+
+  return { bookings, fetchBookings, hasBookingConflict, createBooking, isBookingConfirmed, activeBookingsThisWeek, deleteBooking }
 })

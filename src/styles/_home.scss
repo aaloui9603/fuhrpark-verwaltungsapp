@@ -1,1 +1,10 @@
 @use 'variables' as *;
+
+.hero-glass-card {
+  background: rgba(25, 25, 112, 0.35); // cockpit-glass (#191970)
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(0, 206, 209, 0.5); // hud-glow (#00CED1)
+  box-shadow: 0 0 24px rgba(0, 206, 209, 0.25); // hud-glow
+  clip-path: polygon(0 0, 100% 0, 100% 85%, 92% 100%, 0 100%);
+}

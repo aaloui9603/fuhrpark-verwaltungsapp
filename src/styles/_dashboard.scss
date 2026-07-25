@@ -1,5 +1,18 @@
-@use 'variables' as *; 
+@use 'variables' as *;
 
 .booked {
     background-color: #f0a0a0;
+}
+
+.dashboard-glass-panel {
+  background: rgba(176, 224, 230, 0.25); // glacier-base (#B0E0E6)
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(70, 130, 180, 0.35); // telematic-accent (#4682B4)
+  border-radius: 1rem;
+
+  :global(.dark) & {
+    background: rgba(25, 25, 112, 0.6); // cockpit-glass (#191970)
+    border-color: rgba(0, 206, 209, 0.35); // hud-glow (#00CED1)
+  }
 }

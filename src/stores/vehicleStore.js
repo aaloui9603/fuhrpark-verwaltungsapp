@@ -1,10 +1,12 @@
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { defineStore } from 'pinia'
 import { supabase } from '../services/supabase'
 import { useToastStore } from './toastStore'
+import { useBookingStore } from './bookingStore'
 
 export const useVehicleStore = defineStore('vehicle', () => {
   const vehicles = ref([])
+  const bookingStore = useBookingStore()
 
   async function fetchVehicles() {
     const { data, error } = await supabase
@@ -18,6 +20,38 @@ export const useVehicleStore = defineStore('vehicle', () => {
 
     vehicles.value = data
   }
+
+  const fleetUtilization = computed(() => {
+    if (vehicles.value.length === 0) {
+      return 0
+    }
+
+    const today = new Date()
+    today.setHours(0, 0, 0, 0)
+    const weekEnd = new Date(today)
+    weekEnd.setDate(weekEnd.getDate() + 6)
+    weekEnd.setHours(23, 59, 59, 999)
+
+    let bookedDaysTotal = 0
+
+    bookingStore.bookings.forEach(booking => {
+      const bookingStart = new Date(booking.start)
+      const bookingEnd = new Date(booking.end_date)
+
+      const overlapStart = bookingStart > today ? bookingStart : today
+      const overlapEnd = bookingEnd < weekEnd ? bookingEnd : weekEnd
+
+      if (overlapEnd < overlapStart) {
+        return
+      }
+
+      const overlapDays = Math.ceil((overlapEnd - overlapStart) / (1000 * 60 * 60 * 24)) || 1
+      bookedDaysTotal += overlapDays
+    })
+
+    const totalCapacity = vehicles.value.length * 7
+    return Math.round((bookedDaysTotal / totalCapacity) * 100)
+  })
 
   function checkInspectionDates() {
     const toastStore = useToastStore()
@@ -81,5 +115,32 @@ export const useVehicleStore = defineStore('vehicle', () => {
     return { success: true }
   }
 
-  return { vehicles, fetchVehicles, checkInspectionDates, addVehicle, updateVehicle, deleteVehicle }
+  const vehiclesWithStatus = computed(() => {
+  const today = new Date()
+
+  return vehicles.value.map(vehicle => {
+    if (!vehicle.inspection_date) {
+      return { ...vehicle, daysUntilInspection: null, status: 'unknown' }
+    }
+
+    const inspection = new Date(vehicle.inspection_date)
+    const diffMs = inspection - today
+    const days = Math.floor(diffMs / (1000 * 60 * 60 * 24))
+
+    let status = 'ok'
+    if (days <= 0) {
+      status = 'overdue'
+    } else if (days < 30) {
+      status = 'soon'
+    }
+
+    return { ...vehicle, daysUntilInspection: days, status }
+  })
+})
+
+const inspectionWarningsCount = computed(() => {
+  return vehiclesWithStatus.value.filter(v => v.status === 'soon' || v.status === 'overdue').length
+})
+
+  return { vehicles, fetchVehicles, checkInspectionDates, addVehicle, updateVehicle, deleteVehicle, fleetUtilization, inspectionWarningsCount, vehiclesWithStatus }
 })
