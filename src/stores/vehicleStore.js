@@ -3,6 +3,7 @@ import { defineStore } from 'pinia'
 import { supabase } from '../services/supabase'
 import { useToastStore } from './toastStore'
 import { useBookingStore } from './bookingStore'
+import { INSPECTION_WARNING_DAYS } from '../constants/inspection'
 
 export const useVehicleStore = defineStore('vehicle', () => {
   const vehicles = ref([])
@@ -56,6 +57,7 @@ export const useVehicleStore = defineStore('vehicle', () => {
   function checkInspectionDates() {
     const toastStore = useToastStore()
     const today = new Date()
+    today.setHours(0, 0, 0, 0)
 
     vehicles.value.forEach(vehicle => {
       if (!vehicle.inspection_date) {
@@ -68,7 +70,7 @@ export const useVehicleStore = defineStore('vehicle', () => {
 
       if (days <= 0) {
         toastStore.showToast(`${vehicle.make_model} (${vehicle.licence_plate}): TÜV überfällig!`, 'danger')
-      } else if (days < 30) {
+      } else if (days <= INSPECTION_WARNING_DAYS) {
         toastStore.showToast(`${vehicle.make_model} (${vehicle.licence_plate}): TÜV in ${days} Tagen fällig`, 'warning')
       }
     })
@@ -117,6 +119,7 @@ export const useVehicleStore = defineStore('vehicle', () => {
 
   const vehiclesWithStatus = computed(() => {
   const today = new Date()
+  today.setHours(0, 0, 0, 0)
 
   return vehicles.value.map(vehicle => {
     if (!vehicle.inspection_date) {
@@ -130,7 +133,7 @@ export const useVehicleStore = defineStore('vehicle', () => {
     let status = 'ok'
     if (days <= 0) {
       status = 'overdue'
-    } else if (days < 30) {
+    } else if (days <= INSPECTION_WARNING_DAYS) {
       status = 'soon'
     }
 

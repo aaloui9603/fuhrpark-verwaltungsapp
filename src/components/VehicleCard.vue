@@ -26,6 +26,7 @@ const daysUntilInspection = computed(() => {
     return null
   }
   const today = new Date()
+  today.setHours(0, 0, 0, 0)
   const inspection = new Date(props.vehicle.inspection_date)
   const diffMs = inspection - today
   return Math.floor(diffMs / (1000 * 60 * 60 * 24))

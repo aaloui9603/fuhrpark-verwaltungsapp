@@ -1,4 +1,5 @@
 <script setup>
+import { INSPECTION_WARNING_DAYS } from '../constants/inspection'
 defineProps(['days'])
 </script>
 
@@ -16,7 +17,7 @@ defineProps(['days'])
     Überfällig
   </span>
   <span
-    v-else-if="days < 30"
+    v-else-if="days <= INSPECTION_WARNING_DAYS"
     class="status-ampel status-gelb"
   >
     Bald fällig ({{ days }} Tage)

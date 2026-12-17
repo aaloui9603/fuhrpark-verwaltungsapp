@@ -1,0 +1,1 @@
+export const INSPECTION_WARNING_DAYS = 31
